@@ -207,10 +207,10 @@ export class GroundRbPanel {
             <div class="results-toolbar" aria-label="Vehicle result display controls">
                 <label>Sort
                     ${this.selectBare("ground-sort", [
-                        ["gkd", "Ground kills per death descending"],
+                        ["gkd", "Frags per death descending"],
                         ["win", "Win rate descending"],
                         ["played", "Battles descending"],
-                        ["gkb", "Ground kills per battle descending"],
+                        ["gkb", "Frags per battle descending"],
                         ["brAsc", "BR ascending"],
                         ["brDesc", "BR descending"],
                         ["name", "Name A-Z"]
@@ -225,6 +225,10 @@ export class GroundRbPanel {
             <div id="ground-card-view" class="ground-card-view"></div>
             <div class="card-more-wrap"><button type="button" id="show-more-cards">Show more</button></div>
             <div id="ground-table-view" class="ground-rb-results-wrap" hidden>
+                <div class="table-legend" style="margin-bottom: 8px; font-size: 0.9em; color: var(--muted);">
+                    <span style="display: inline-block; width: 12px; height: 12px; background: color-mix(in srgb, var(--warn) 80%, transparent); margin-right: 4px; border-radius: 2px; vertical-align: middle;"></span>
+                    Gold rows indicate vehicles with low sample size (battles &lt; 2 &times; min battles).
+                </div>
                 <table class="ground-rb-results" aria-label="Ground RB vehicle results">
                     <thead>
                         <tr>
@@ -234,8 +238,8 @@ export class GroundRbPanel {
                             ${this.tableHeader("rank", "Rank")}
                             ${this.tableHeader("win", "Win")}
                             ${this.tableHeader("battles", "Battles")}
-                            ${this.tableHeader("gkb", "G/K")}
-                            ${this.tableHeader("gkd", "G/D")}
+                            ${this.tableHeader("gkb", "Frags / battle")}
+                            ${this.tableHeader("gkd", "Frags / death")}
                             ${this.tableHeader("premium", "Premium")}
                             <th aria-label="Actions"></th>
                         </tr>
@@ -595,7 +599,7 @@ export class GroundRbPanel {
             <h3>Comparison</h3>
             <div class="ground-rb-results-wrap">
                 <table class="compare-table">
-                    <thead><tr><th>Vehicle</th><th>BR</th><th>Win</th><th>Battles</th><th>G/K</th><th>G/D</th><th>Repair</th><th>Premium</th></tr></thead>
+                    <thead><tr><th>Vehicle</th><th>BR</th><th>Win</th><th>Battles</th><th>Frags / battle</th><th>Frags / death</th><th>Repair</th><th>Premium</th></tr></thead>
                     <tbody>${rows.map(row => `
                         <tr><td>${this.displayName(row)}</td><td>${this.formatValue(row.rb_br)}</td><td>${this.formatPercentage(row.rb_win_rate)}</td><td>${this.formatCount(row.rb_battles)}</td><td>${this.formatRatio(row.rb_ground_frags_per_battle)}</td><td>${this.formatRatio(row.rb_ground_frags_per_death)}</td><td>${this.formatCount(row.rb_repair)}</td><td>${this.isPremium(row) ? "Yes" : "No"}</td></tr>
                     `).join("")}</tbody>
@@ -611,7 +615,7 @@ export class GroundRbPanel {
             .map(name => this.rows.filter(row => row.name === name)[0])
             .filter(row => row);
         const text = rows.map(row =>
-            `${this.displayName(row)}: BR ${this.formatValue(row.rb_br)}, ${this.formatPercentage(row.rb_win_rate)} WR, ${this.formatCount(row.rb_battles)} battles, ${this.formatRatio(row.rb_ground_frags_per_battle)} G/K, ${this.formatRatio(row.rb_ground_frags_per_death)} G/D`
+            `${this.displayName(row)}: BR ${this.formatValue(row.rb_br)}, ${this.formatPercentage(row.rb_win_rate)} WR, ${this.formatCount(row.rb_battles)} battles, ${this.formatRatio(row.rb_ground_frags_per_battle)} Frags / battle, ${this.formatRatio(row.rb_ground_frags_per_death)} Frags / death`
         ).join("\n");
         navigator.clipboard?.writeText(text);
     }
@@ -658,17 +662,49 @@ export class GroundRbPanel {
     private renderMemory(): void {
         const recent = this.root.querySelector("#recent-searches");
         const favorites = this.root.querySelector("#favorite-vehicles");
-        if (recent) recent.innerHTML = this.recentSearches.slice(0, 5).map(text => `<button type="button" data-memory="${this.escape(text)}">${this.escape(text)}</button>`).join("");
+
+        let recentHtml = this.recentSearches.slice(0, 5).map(text => `
+            <span class="memory-chip">
+                <button type="button" data-memory="${this.escape(text)}">${this.escape(text)}</button>
+                <button type="button" data-remove-recent="${this.escape(text)}" aria-label="Remove ${this.escape(text)} from recent" class="remove-chip">×</button>
+            </span>
+        `).join("");
+        if (this.recentSearches.length > 0) {
+            recentHtml += `<button type="button" id="clear-recent" class="clear-memory">Clear recent</button>`;
+        }
+        if (recent) recent.innerHTML = recentHtml;
+
         if (favorites) favorites.innerHTML = this.favorites.slice(0, 8).map(name => {
             const row = this.rows.filter(item => item.name === name)[0];
             return row ? `<button type="button" data-favorite="${this.escape(row.name)}">${this.displayName(row)}</button>` : "";
         }).join("");
+
         Array.prototype.forEach.call(this.root.querySelectorAll("[data-memory]"), (button: HTMLButtonElement) => {
             button.addEventListener("click", () => {
                 (this.byId("ground-search") as HTMLInputElement).value = button.getAttribute("data-memory") || "";
                 this.updateResults();
             });
         });
+        Array.prototype.forEach.call(this.root.querySelectorAll("[data-remove-recent]"), (button: HTMLButtonElement) => {
+            button.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const text = button.getAttribute("data-remove-recent");
+                if (text) {
+                    this.recentSearches = this.recentSearches.filter(t => t !== text);
+                    localStorage.setItem(STORAGE_RECENT, JSON.stringify(this.recentSearches));
+                    this.renderMemory();
+                }
+            });
+        });
+        const clearRecentBtn = this.root.querySelector("#clear-recent");
+        if (clearRecentBtn) {
+            clearRecentBtn.addEventListener("click", () => {
+                this.recentSearches = [];
+                localStorage.setItem(STORAGE_RECENT, JSON.stringify([]));
+                this.renderMemory();
+            });
+        }
+
         Array.prototype.forEach.call(this.root.querySelectorAll("[data-favorite]"), (button: HTMLButtonElement) => {
             button.addEventListener("click", () => this.selectVehicle(button.getAttribute("data-favorite")));
         });
@@ -912,7 +948,7 @@ export class GroundRbPanel {
         const brRangeSelect = document.getElementById("br-range-selection") as HTMLSelectElement;
         if (classSelect) classSelect.value = "Ground_vehicles";
         if (modeSelect) modeSelect.value = "rb";
-        if (brRangeSelect) brRangeSelect.value = "1";
+        if (brRangeSelect) brRangeSelect.value = "0";
         const target = document.getElementById("main-svg") || document.getElementById("content");
         target?.scrollIntoView({ behavior: "smooth", block: "start" });
         this.selectVehicle(row.name);

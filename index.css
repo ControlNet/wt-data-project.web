@@ -64,6 +64,26 @@ div#sidebar label{
   top:0;
   background:var(--bg);
   z-index:3;
+  transition: max-width 0.3s ease, padding 0.3s ease, opacity 0.3s ease;
+  overflow: hidden;
+}
+
+#sidebar.collapsed {
+  flex: 0 0 0px;
+  max-width: 0px;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebar-toggle-btn {
+  position: sticky;
+  top: 10px;
+  margin: 10px;
+  z-index: 10;
+  white-space: nowrap;
+  height: fit-content;
+  align-self: flex-start;
 }
 
 #sidebar label{
@@ -194,6 +214,41 @@ ul#navbar>li>a#todo-list{ color:#F07178; }
   display:flex;
   flex-wrap:wrap;
   gap:8px;
+}
+
+.memory-chip {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.memory-chip button {
+  border: none;
+  border-radius: 0;
+  margin: 0;
+}
+
+.memory-chip .remove-chip {
+  border-left: 1px solid var(--border);
+  padding: 8px 6px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.memory-chip .remove-chip:hover {
+  background: var(--row-hover);
+  color: var(--warn);
+}
+
+.clear-memory {
+  border: none;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  padding: 8px;
+}
+.clear-memory:hover {
+  color: var(--text);
 }
 
 button,
@@ -483,6 +538,19 @@ ul#navbar>li>label:hover{
   border:1px solid var(--border);
   border-radius:var(--radius);
   box-shadow:var(--shadow);
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+#sidebar.collapsed {
+  flex: 0 0 0px;
+  max-width: 0px;
+  padding: 0;
+  margin-left: 0;
+  margin-right: 0;
+  opacity: 0;
+  border-width: 0;
+  pointer-events: none;
 }
 
 body:not(.dark-mode) #sidebar{
