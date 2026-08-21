@@ -1,5 +1,13 @@
-import { CONT_COLORS, CONT_COLORS_BLIND, Container } from "../utils";
+import { CONT_COLORS, Container } from "../utils";
 import * as d3 from "d3";
+
+// Colorblind-friendly color palette (blue-white-orange diverging scale)
+const CONT_COLORS_BLIND = {
+    BLACK: "#000000",
+    RED: "#2166AC",
+    YELLOW: "#F7F7F7",
+    GREEN: "#E66101"
+};
 
 export class ColorMap {
     constructor(
